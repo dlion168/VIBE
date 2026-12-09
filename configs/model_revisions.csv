@@ -1,0 +1,15 @@
+model,hf_repo,revision,environment
+Qwen2-Audio,Qwen/Qwen2-Audio-7B-Instruct,0a095220c30b7b31434169c3086508ef3ea5bf0a,main
+Qwen2.5-Omni-3B,Qwen/Qwen2.5-Omni-3B,f75b40e3da2003cdd6e1829b1f420ca70797c34e,main
+Qwen2.5-Omni-7B,Qwen/Qwen2.5-Omni-7B,ae9e1690543ffd5c0221dc27f79834d0294cba00,main
+gemma-3n-E2B,google/gemma-3n-E2B-it,5e092ebca197cdcd8d8b195040accf22693501bc,main
+gemma-3n-E4B,google/gemma-3n-E4B-it,c1221e9c62e34a43ab7ffacd1be0ea71f126ef10,main
+Phi-4-MM,microsoft/Phi-4-multimodal-instruct,93f923e1a7727d1c4f446756212d9d3e8fcc5d81,main
+DeSTA,DeSTA-ntu/DeSTA2.5-Audio-Llama-3.1-8B,1427f8725d35a0c9da0c7c54b1ffcc157a5948af,main
+DeSTA (language model),DeSTA-ntu/Llama-3.1-8B-Instruct,eec9276a6068cd4a16f1d6fbfe30665aa78a6f96,main
+DeSTA (audio encoder),openai/whisper-large-v3,06f233fe06e710322aca913c1bc4249a0d71fce1,main
+Voxtral-Mini-3B,mistralai/Voxtral-Mini-3B-2507,3060fe34b35ba5d44202ce9ff3c097642914f8f3,main
+AF3,nvidia/audio-flamingo-3-hf,7d4bae64ee29878af6504ae6f6bb3e40492838ad,af3
+Step-2-mini,stepfun-ai/Step-Audio-2-mini,e36fdd5d71e0ea22f09dd94bbab9bfc544ca1e36,stepaudio2
+Step-2-mini-Base,stepfun-ai/Step-Audio-2-mini-Base,83717d15455d2f831a35c8e6cbc7f998dd48c0e3,stepaudio2
+Extractor,Qwen/Qwen3-8B,b968826d9c46dd6066d109eabc6255188de91218,main

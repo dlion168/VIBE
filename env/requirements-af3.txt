@@ -1,0 +1,10 @@
+# Environment for Audio Flamingo 3 only (inference/run_audio_flamingo.py). Python 3.10.
+# Install in two steps, because vLLM 0.14.0 declares transformers<5 while AF3 needs transformers 5:
+#   pip install vllm==0.14.0
+#   pip install -r env/requirements-af3.txt
+# pip warns about the transformers conflict in step 2; AF3 runs correctly with it.
+# Full package list of the environment used for the re-run: env/freeze-af3.txt
+transformers==5.0.0
+huggingface_hub==1.3.0
+librosa==0.11.0
+soundfile==0.13.1

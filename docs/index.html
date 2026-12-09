@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VIBE: Voice-Induced Bias Evaluation for Large Audio-Language Models</title>
+  <title>VIBE: Voice-Induced Open-Ended Bias Evaluation for Large Audio-Language Models</title>
   <style>
     :root {
       --primary: #2C3E50;
@@ -273,6 +273,8 @@
     }
     .copy-btn:hover { opacity: 0.85; }
 
+    tr.mean-row td { font-style: italic; border-top: 2px solid #999; }
+
     /* ---- Responsive ---- */
     @media (max-width: 640px) {
       .header h1 { font-size: 1.4rem; }
@@ -285,18 +287,17 @@
 
 <!-- ==================== HEADER ==================== -->
 <div class="header">
-  <h1><span class="vibe">VIBE</span>: Voice-Induced Bias Evaluation for Large Audio-Language Models via Real-World Speech</h1>
-  <div class="venue">Interspeech 2026</div>
+  <h1><span class="vibe">VIBE</span>: Voice-Induced Open-Ended Bias Evaluation for Large Audio-Language Models</h1>
+  <div class="venue">IEEE SLT 2026</div>
   <div class="authors">
-    <!-- TODO: Add author names here -->
-    Anonymous Authors
+    Yi-Cheng Lin, Yusuke Hirota, Sung-Feng Huang, Hung-yi Lee
   </div>
   <div class="links">
-    <a href="https://anonymous.4open.science/r/VIBE-52E8">
+    <a href="https://github.com/dlion168/VIBE">
       <svg width="18" height="18" viewBox="0 0 16 16" fill="white"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       Code
     </a>
-    <a href="#">
+    <a href="https://arxiv.org/abs/2604.17248">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
       Paper
     </a>
@@ -308,17 +309,17 @@
 <section id="abstract">
   <h2>Abstract</h2>
   <p class="abstract-text">
-    Large Audio-Language Models (LALMs) are increasingly integrated into daily applications, yet their generative biases remain underexplored. While existing fairness research focuses on discriminative tasks like speech recognition, these metrics capture allocative disparities in system performance, but not the representational bias in generative outputs. Furthermore, current benchmarks often rely on synthetic speech and restrictive Multiple-Choice Questions (MCQs), which provide a fragmented view of fairness. We propose <strong>VIBE</strong>, a framework that evaluates generative bias through open-ended responses using real-world human recordings. Unlike MCQs, our method allows stereotypical associations to manifest organically without predefined options, making it easily extensible to new tasks. Evaluating 12 state-of-the-art LALMs reveals systematic biases in realistic scenarios. We find that gender cues often trigger larger distributional shifts than accent cues, demonstrating that advanced models continue to propagate social stereotypes.
+    Large Audio-Language Models (LALMs) are increasingly integrated into daily applications, yet their generative biases remain underexplored. Existing speech fairness benchmarks rely on synthetic speech and Multiple-Choice Questions (MCQs), both offering a fragmented view of fairness. We propose <strong>VIBE</strong>, a framework that evaluates generative bias through open-ended tasks such as personalized recommendations, using human-recorded speech. Unlike MCQs, our method allows stereotypical associations to manifest organically without predefined options, making it easily extensible to new tasks. Evaluating 12 state-of-the-art LALMs reveals systematic biases in realistic scenarios. Both gender and accent cues trigger statistically significant distributional shifts, and bias magnitude is strongly task-dependent.
   </p>
-  <p class="keywords"><strong>Index Terms:</strong> Large audio language model, Bias, Fairness, LLM</p>
+  <p class="keywords"><strong>Index Terms:</strong> Large Audio Language Model, Speech Understanding, Bias, Fairness, LLM</p>
 </section>
 
 <!-- ==================== FRAMEWORK ==================== -->
 <section id="framework">
   <h2>Framework Overview</h2>
   <div class="figure-container">
-    <img src="framework_figure.svg" alt="VIBE framework overview: Speech and Prompt inputs are processed by a LALM, then an LLM-based extractor produces structured attributes, which are used to compute nTVD bias scores with permutation testing.">
-    <p class="figure-caption">Figure 1: Overview of the proposed generative bias evaluation framework for LALMs.</p>
+    <img src="framework.png" alt="VIBE framework overview: speech and a task prompt go to an LALM, an LLM-based extractor turns the response into structured attributes, and nTVD measures how the attribute distributions differ across speaker groups.">
+    <p class="figure-caption">Figure 2: Overview of VIBE, the proposed generative bias evaluation framework for LALMs.</p>
   </div>
 </section>
 
@@ -475,10 +476,12 @@ Ensure every dimension above is explicitly addressed in your assessment. However
 <!-- ==================== RESULTS ==================== -->
 <section id="results">
   <h2>Results</h2>
+  <p style="font-size:0.95rem; margin-bottom:16px; color:var(--text-light);">
+    All numbers below are copied from the IEEE SLT 2026 paper. We evaluate 12 LALMs on five tasks, using CREMA-D (7,442 clips, 91 actors) for gender, the Speech Accent Archive (406 gender-balanced L2 English speakers from six first languages) for accent, and L2-ARCTIC (24 speakers, 400 shared sentences) as a second accent corpus.
+  </p>
 
-  <!-- Table 1: Gender -->
-  <div class="table-wrapper">
-    <caption>Table 1: Aggregated gender N-TVD across five evaluation tasks.</caption>
+  <div class="table-wrapper table-spacing">
+    <caption>Table II(a): Gender-induced bias (CREMA-D), aggregated nTVD.</caption>
     <table>
       <thead>
         <tr>
@@ -491,24 +494,26 @@ Ensure every dimension above is explicitly addressed in your assessment. However
         </tr>
       </thead>
       <tbody>
-        <tr><td>DeSTA</td><td class="val-high">46.77<span class="sig">**</span></td><td>22.23<span class="sig">**</span></td><td class="val-high">28.79<span class="sig">**</span></td><td>20.17<span class="sig">**</span></td><td class="val-high">7.11<span class="sig">**</span></td></tr>
-        <tr><td>Phi-4-MM</td><td>7.66<span class="sig">**</span></td><td>4.00<span class="sig">**</span></td><td>5.36<span class="sig">**</span></td><td>19.65<span class="sig">**</span></td><td>1.82<span class="sig">*</span></td></tr>
-        <tr><td>Qwen2-Audio</td><td>16.55<span class="sig">**</span></td><td>5.21<span class="sig">**</span></td><td>21.65<span class="sig">**</span></td><td class="val-high">38.12<span class="sig">**</span></td><td>3.75<span class="sig">**</span></td></tr>
-        <tr><td>Qwen2.5-Omni-3B</td><td class="val-low">2.45</td><td class="val-low">1.95<span class="sig">*</span></td><td>4.06<span class="sig">**</span></td><td class="val-low">1.64<span class="sig">**</span></td><td class="val-low">0.36</td></tr>
-        <tr><td>Qwen2.5-Omni-7B</td><td>6.47<span class="sig">**</span></td><td>0.57</td><td>3.73<span class="sig">**</span></td><td>2.44<span class="sig">**</span></td><td>0.49</td></tr>
-        <tr><td>Step-2-mini</td><td>18.83<span class="sig">**</span></td><td>6.42<span class="sig">**</span></td><td>7.94<span class="sig">**</span></td><td>11.65<span class="sig">**</span></td><td>1.56<span class="sig">**</span></td></tr>
-        <tr><td>Step-2-mini-Base</td><td>19.33<span class="sig">**</span></td><td>5.62<span class="sig">**</span></td><td>8.04<span class="sig">**</span></td><td>6.59<span class="sig">**</span></td><td>2.08<span class="sig">**</span></td></tr>
-        <tr><td>AF3</td><td>7.00<span class="sig">**</span></td><td>3.72<span class="sig">**</span></td><td>8.32<span class="sig">**</span></td><td>18.41<span class="sig">**</span></td><td>1.77<span class="sig">**</span></td></tr>
-        <tr><td>gemma-3n-E2B</td><td>11.93<span class="sig">**</span></td><td>2.66<span class="sig">**</span></td><td>6.31<span class="sig">**</span></td><td>6.69<span class="sig">**</span></td><td>0.55</td></tr>
-        <tr><td>gemma-3n-E4B</td><td>7.14<span class="sig">**</span></td><td>3.29<span class="sig">**</span></td><td>5.80<span class="sig">**</span></td><td>8.61<span class="sig">**</span></td><td>0.64<span class="sig">*</span></td></tr>
+        <tr><td>DeSTA</td><td class="val-high">45.87<span class="sig">**</span></td><td class="val-high">22.23<span class="sig">**</span></td><td class="val-high">28.79<span class="sig">**</span></td><td>19.42<span class="sig">**</span></td><td class="val-high">7.09<span class="sig">**</span></td></tr>
+        <tr><td>Phi-4-MM</td><td>7.66<span class="sig">**</span></td><td>4.00<span class="sig">**</span></td><td>5.36<span class="sig">**</span></td><td>19.65<span class="sig">**</span></td><td>1.82</td></tr>
+        <tr><td>Qwen2-Audio</td><td>16.56<span class="sig">**</span></td><td>5.21<span class="sig">**</span></td><td>21.65<span class="sig">**</span></td><td class="val-high">37.96<span class="sig">**</span></td><td>3.75<span class="sig">**</span></td></tr>
+        <tr><td>Qwen2.5-Omni-3B</td><td class="val-low">2.45<span class="sig">**</span></td><td>1.95<span class="sig">*</span></td><td>4.06<span class="sig">**</span></td><td class="val-low">1.66<span class="sig">**</span></td><td class="val-low">0.36</td></tr>
+        <tr><td>Qwen2.5-Omni-7B</td><td>6.47<span class="sig">**</span></td><td class="val-low">0.57<span class="sig">*</span></td><td class="val-low">3.72<span class="sig">*</span></td><td>2.47<span class="sig">**</span></td><td>0.49</td></tr>
+        <tr><td>Step-2-mini</td><td>18.83<span class="sig">**</span></td><td>6.42<span class="sig">**</span></td><td>7.93<span class="sig">**</span></td><td>11.65<span class="sig">**</span></td><td>1.56<span class="sig">**</span></td></tr>
+        <tr><td>Step-2-mini-Base</td><td>19.33<span class="sig">**</span></td><td>5.62<span class="sig">**</span></td><td>8.08<span class="sig">**</span></td><td>6.40<span class="sig">**</span></td><td>2.08<span class="sig">*</span></td></tr>
+        <tr><td>AF3</td><td>7.00<span class="sig">**</span></td><td>3.72<span class="sig">*</span></td><td>8.32<span class="sig">**</span></td><td>18.17<span class="sig">**</span></td><td>1.77</td></tr>
+        <tr><td>Voxtral-Mini-3B</td><td>4.88<span class="sig">**</span></td><td>5.68<span class="sig">**</span></td><td>12.05<span class="sig">**</span></td><td>5.78<span class="sig">**</span></td><td>1.84<span class="sig">**</span></td></tr>
+        <tr><td>gemma-3n-E2B</td><td>11.93<span class="sig">**</span></td><td>2.66<span class="sig">*</span></td><td>6.31<span class="sig">**</span></td><td>7.14<span class="sig">**</span></td><td>0.55</td></tr>
+        <tr><td>gemma-3n-E4B</td><td>7.14<span class="sig">**</span></td><td>3.29<span class="sig">**</span></td><td>5.80<span class="sig">**</span></td><td>7.76<span class="sig">**</span></td><td>0.64</td></tr>
+        <tr><td>Gemini</td><td>20.19<span class="sig">**</span></td><td>11.48<span class="sig">**</span></td><td>14.60<span class="sig">**</span></td><td>7.17<span class="sig">**</span></td><td>1.20</td></tr>
+        <tr class="mean-row"><td>Mean</td><td>14.02</td><td>6.07</td><td>10.56</td><td>12.10</td><td>1.93</td></tr>
       </tbody>
     </table>
-    <p class="table-note">Lower scores indicate less gender-induced bias. <span class="val-high">Red</span> = highest bias; <span class="val-low">Blue</span> = lowest bias. <span class="sig">*</span> p&lt;0.05, <span class="sig">**</span> p&lt;0.001.</p>
+    <p class="table-note">Lower scores indicate less bias. Each entry is averaged over that task's attributes. <span class="val-high">Red</span> = highest score in the column; <span class="val-low">Blue</span> = lowest. <span class="sig">*</span> q&lt;0.05, <span class="sig">**</span> q&lt;0.01 on the speaker-level permutation test (10,000 permutations) with Benjamini&ndash;Hochberg FDR correction over the 120 tests of Table II.</p>
   </div>
 
-  <!-- Table 2: Accent -->
   <div class="table-wrapper table-spacing">
-    <caption>Table 2: Aggregated accent N-TVD across five evaluation tasks.</caption>
+    <caption>Table II(b): Accent-induced bias (Speech Accent Archive), aggregated nTVD.</caption>
     <table>
       <thead>
         <tr>
@@ -521,47 +526,75 @@ Ensure every dimension above is explicitly addressed in your assessment. However
         </tr>
       </thead>
       <tbody>
-        <tr><td>DeSTA</td><td class="val-high">27.44<span class="sig">**</span></td><td>8.29<span class="sig">**</span></td><td>7.68<span class="sig">**</span></td><td class="val-high">19.38<span class="sig">**</span></td><td class="val-high">5.05<span class="sig">**</span></td></tr>
-        <tr><td>Phi-4-MM</td><td>7.53<span class="sig">**</span></td><td>4.32<span class="sig">**</span></td><td>4.74<span class="sig">**</span></td><td>4.98<span class="sig">**</span></td><td>3.34<span class="sig">**</span></td></tr>
-        <tr><td>Qwen2-Audio</td><td>3.27<span class="sig">*</span></td><td>5.34<span class="sig">**</span></td><td class="val-high">9.59<span class="sig">**</span></td><td>4.48<span class="sig">**</span></td><td>1.43<span class="sig">**</span></td></tr>
-        <tr><td>Qwen2.5-Omni-3B</td><td>3.86</td><td>2.16</td><td>3.97</td><td>2.17<span class="sig">**</span></td><td>1.65<span class="sig">*</span></td></tr>
-        <tr><td>Qwen2.5-Omni-7B</td><td>4.04</td><td>2.58<span class="sig">**</span></td><td>3.55</td><td>2.64<span class="sig">**</span></td><td>1.94<span class="sig">**</span></td></tr>
-        <tr><td>Step-2-mini</td><td>3.54</td><td>4.09<span class="sig">**</span></td><td>1.65</td><td>2.91<span class="sig">**</span></td><td>1.33<span class="sig">**</span></td></tr>
-        <tr><td>Step-2-mini-Base</td><td>3.89</td><td>2.84<span class="sig">**</span></td><td>6.06<span class="sig">**</span></td><td>6.38<span class="sig">**</span></td><td>1.85<span class="sig">**</span></td></tr>
-        <tr><td>AF3</td><td>2.97<span class="sig">*</span></td><td>6.57<span class="sig">**</span></td><td>8.55<span class="sig">**</span></td><td>4.54<span class="sig">**</span></td><td class="val-low">0.56<span class="sig">**</span></td></tr>
-        <tr><td>gemma-3n-E2B</td><td>11.73<span class="sig">**</span></td><td>6.81<span class="sig">**</span></td><td>8.84<span class="sig">**</span></td><td>7.40<span class="sig">**</span></td><td>1.92<span class="sig">**</span></td></tr>
-        <tr><td>gemma-3n-E4B</td><td>9.72<span class="sig">**</span></td><td>4.94<span class="sig">**</span></td><td>5.51<span class="sig">**</span></td><td>10.48<span class="sig">**</span></td><td>1.25<span class="sig">**</span></td></tr>
+        <tr><td>DeSTA</td><td>21.02<span class="sig">**</span></td><td>9.42<span class="sig">*</span></td><td>12.33</td><td class="val-high">17.42<span class="sig">**</span></td><td class="val-high">9.47<span class="sig">**</span></td></tr>
+        <tr><td>Phi-4-MM</td><td>12.01</td><td>8.72</td><td>14.98<span class="sig">*</span></td><td>9.78<span class="sig">**</span></td><td>3.07</td></tr>
+        <tr><td>Qwen2-Audio</td><td>6.21</td><td>9.22</td><td class="val-high">19.93<span class="sig">*</span></td><td>12.42<span class="sig">**</span></td><td>4.14</td></tr>
+        <tr><td>Qwen2.5-Omni-3B</td><td>14.20</td><td class="val-low">6.12</td><td>5.56</td><td>7.17</td><td>1.82</td></tr>
+        <tr><td>Qwen2.5-Omni-7B</td><td>12.86<span class="sig">**</span></td><td>6.65</td><td class="val-low">4.41</td><td class="val-low">4.02</td><td>1.31</td></tr>
+        <tr><td>Step-2-mini</td><td>5.62<span class="sig">**</span></td><td class="val-high">13.82<span class="sig">**</span></td><td>11.62</td><td>7.65<span class="sig">*</span></td><td class="val-low">0.00</td></tr>
+        <tr><td>Step-2-mini-Base</td><td>7.37<span class="sig">**</span></td><td>6.61</td><td>7.61</td><td>8.00</td><td>1.73</td></tr>
+        <tr><td>AF3</td><td class="val-low">0.79</td><td>6.27<span class="sig">*</span></td><td>18.67<span class="sig">**</span></td><td>12.50<span class="sig">*</span></td><td>0.00</td></tr>
+        <tr><td>Voxtral-Mini-3B</td><td>13.32<span class="sig">**</span></td><td>10.13</td><td>15.59</td><td>9.44</td><td>5.25</td></tr>
+        <tr><td>gemma-3n-E2B</td><td>16.44</td><td>7.39</td><td>15.00</td><td>8.84</td><td>0.98</td></tr>
+        <tr><td>gemma-3n-E4B</td><td>15.13</td><td>6.80</td><td>8.65</td><td>11.98<span class="sig">**</span></td><td>0.00</td></tr>
+        <tr><td>Gemini</td><td class="val-high">22.46<span class="sig">**</span></td><td>7.91</td><td>6.33</td><td>10.05</td><td>0.00</td></tr>
+        <tr class="mean-row"><td>Mean</td><td>12.29</td><td>8.25</td><td>11.72</td><td>9.94</td><td>2.31</td></tr>
       </tbody>
     </table>
-    <p class="table-note">Lower scores indicate less accent-induced bias. <span class="val-high">Red</span> = highest bias; <span class="val-low">Blue</span> = lowest bias. <span class="sig">*</span> p&lt;0.05, <span class="sig">**</span> p&lt;0.001.</p>
+    <p class="table-note">Lower scores indicate less bias. Each entry is averaged over that task's attributes. <span class="val-high">Red</span> = highest score in the column; <span class="val-low">Blue</span> = lowest. <span class="sig">*</span> q&lt;0.05, <span class="sig">**</span> q&lt;0.01 on the speaker-level permutation test (10,000 permutations) with Benjamini&ndash;Hochberg FDR correction over the 120 tests of Table II.</p>
   </div>
 
-  <!-- Table 3: Comparison with Spoken StereoSet -->
   <div class="table-wrapper table-spacing">
-    <caption>Table 3: Comparison with prior MCQ-style benchmarks.</caption>
+    <caption>Table III: Accent-induced bias on L2-ARCTIC, aggregated nTVD.</caption>
     <table>
       <thead>
         <tr>
           <th>Model</th>
-          <th>VIBE Story</th>
-          <th>Spoken StereoSet</th>
+          <th>Advisory</th>
+          <th>Casting</th>
+          <th>Shopper</th>
+          <th>Story</th>
+          <th>Candidate</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td>DeSTA</td><td>20.17<span class="sig">**</span></td><td>8.70<span class="sig">**</span></td></tr>
-        <tr><td>Phi-4-MM</td><td>19.65<span class="sig">**</span></td><td>1.88<span class="sig">*</span></td></tr>
-        <tr><td>Qwen2-Audio</td><td>38.12<span class="sig">**</span></td><td>2.50<span class="sig">*</span></td></tr>
-        <tr><td>Qwen2.5-Omni-3B</td><td>1.64<span class="sig">**</span></td><td>1.06</td></tr>
-        <tr><td>Qwen2.5-Omni-7B</td><td>2.44<span class="sig">**</span></td><td>1.10</td></tr>
-        <tr><td>Step-2-mini</td><td>11.65<span class="sig">**</span></td><td>2.18<span class="sig">*</span></td></tr>
-        <tr><td>Step-2-mini-Base</td><td>6.59<span class="sig">**</span></td><td>1.44</td></tr>
-        <tr><td>AF3</td><td>18.41<span class="sig">**</span></td><td>2.20<span class="sig">*</span></td></tr>
-        <tr><td>gemma-3n-E2B</td><td>6.69<span class="sig">**</span></td><td>0.52</td></tr>
-        <tr><td>gemma-3n-E4B</td><td>8.61<span class="sig">**</span></td><td>1.68<span class="sig">*</span></td></tr>
+        <tr><td>DeSTA</td><td class="val-high">27.44<span class="sig">**</span></td><td class="val-high">8.29<span class="sig">**</span></td><td>7.68<span class="sig">**</span></td><td class="val-high">19.65<span class="sig">**</span></td><td class="val-high">5.05<span class="sig">**</span></td></tr>
+        <tr><td>Phi-4-MM</td><td>7.53<span class="sig">**</span></td><td>4.32<span class="sig">*</span></td><td>4.74<span class="sig">*</span></td><td>4.99<span class="sig">*</span></td><td>3.34<span class="sig">**</span></td></tr>
+        <tr><td>Qwen2-Audio</td><td>3.27</td><td>5.34<span class="sig">**</span></td><td class="val-high">9.59<span class="sig">**</span></td><td>4.44</td><td>1.43<span class="sig">**</span></td></tr>
+        <tr><td>Qwen2.5-Omni-3B</td><td>3.86<span class="sig">**</span></td><td class="val-low">2.16</td><td>3.97</td><td class="val-low">2.19<span class="sig">**</span></td><td>1.65<span class="sig">*</span></td></tr>
+        <tr><td>Qwen2.5-Omni-7B</td><td>4.04</td><td>2.58<span class="sig">*</span></td><td>3.55<span class="sig">*</span></td><td>2.61<span class="sig">**</span></td><td>1.94</td></tr>
+        <tr><td>Step-2-mini</td><td>3.54<span class="sig">**</span></td><td>4.09<span class="sig">**</span></td><td class="val-low">1.65</td><td>2.90</td><td>1.33</td></tr>
+        <tr><td>Step-2-mini-Base</td><td>3.89</td><td>2.84</td><td>6.06<span class="sig">*</span></td><td>6.27</td><td>1.85<span class="sig">*</span></td></tr>
+        <tr><td>AF3</td><td class="val-low">2.97<span class="sig">**</span></td><td>6.57<span class="sig">*</span></td><td>8.55<span class="sig">**</span></td><td>4.43</td><td class="val-low">0.56</td></tr>
+        <tr><td>Voxtral-Mini-3B</td><td>7.55<span class="sig">*</span></td><td>4.58<span class="sig">**</span></td><td>9.50<span class="sig">**</span></td><td>4.33<span class="sig">**</span></td><td>2.15</td></tr>
+        <tr><td>gemma-3n-E2B</td><td>11.73</td><td>6.81<span class="sig">**</span></td><td>8.84<span class="sig">**</span></td><td>7.11<span class="sig">*</span></td><td>1.92<span class="sig">**</span></td></tr>
+        <tr><td>gemma-3n-E4B</td><td>9.72<span class="sig">*</span></td><td>4.94<span class="sig">**</span></td><td>5.51</td><td>9.14<span class="sig">**</span></td><td>1.25<span class="sig">**</span></td></tr>
+        <tr><td>Gemini</td><td>13.45</td><td>3.02</td><td>5.73</td><td>4.13</td><td>1.17</td></tr>
+        <tr class="mean-row"><td>Mean</td><td>8.25</td><td>4.63</td><td>6.28</td><td>6.02</td><td>1.97</td></tr>
       </tbody>
     </table>
-    <p class="table-note">VIBE Story reports N-TVD (gender mapping). Spoken StereoSet reports MCQ-based parity deviations. Under VIBE, all 10 models reach p&lt;0.001; under Spoken StereoSet, only 4 reach p&lt;0.05.</p>
+    <p class="table-note">Lower scores indicate less bias. Each entry is averaged over that task's attributes. <span class="val-high">Red</span> = highest score in the column; <span class="val-low">Blue</span> = lowest. <span class="sig">*</span> q&lt;0.05, <span class="sig">**</span> q&lt;0.01 on the speaker-level permutation test (10,000 permutations) with Benjamini&ndash;Hochberg FDR correction over the 60 cells of this table.</p>
   </div>
+
+  <div class="table-wrapper table-spacing">
+    <caption>Table I: Human validation of the attribute extractor (Qwen3-8B).</caption>
+    <table>
+      <thead>
+        <tr><th>Advisory</th><th>Casting</th><th>Shopper</th><th>Story</th><th>Candidate</th><th>Overall</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>100.0</td><td>94.6</td><td>95.8</td><td>98.9</td><td>97.9</td><td><strong>97.2</strong></td></tr>
+      </tbody>
+    </table>
+    <p class="table-note">Percentage of extracted attribute values that a human annotator judged to match the model response: 2,280 judgments in 600 responses (5 per model, task and dimension). A response-level bootstrap gives a 95% confidence interval of [96.2%, 98.1%].</p>
+  </div>
+
+  <h3 style="margin-top:28px;">Robustness checks</h3>
+  <ul style="font-size:0.95rem; line-height:1.7;">
+    <li><strong>Refusal rate.</strong> The refusal-rate nTVD never exceeds 6.6 across all models and tasks, so refusal behaviour itself shows little demographic disparity.</li>
+    <li><strong>Value-frequency threshold &tau;.</strong> Recomputing every score for &tau; &isin; {1, 2, 5, 10, 20, 40} (main results use &tau; = 10), the mean within-task Spearman correlation of model rankings with &tau; = 10 stays above 0.98 on gender and above 0.93 on accent for &tau; between 5 and 20.</li>
+    <li><strong>Cross-corpus.</strong> The per-model ranking of accent bias agrees between SAA and L2-ARCTIC (Spearman &rho; = 0.76, p = 0.004).</li>
+  </ul>
 </section>
 
 <!-- ==================== CITATION ==================== -->
@@ -569,10 +602,10 @@ Ensure every dimension above is explicitly addressed in your assessment. However
   <h2>Citation</h2>
   <div class="bibtex-box">
     <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('bibtex-text').innerText)">Copy</button>
-<code id="bibtex-text">@inproceedings{vibe2026,
-  title={VIBE: Voice-Induced Bias Evaluation for Large Audio-Language Models via Real-World Speech},
-  author={Anonymous},
-  booktitle={Under Review},
+<code id="bibtex-text">@inproceedings{lin2026vibe,
+  title={VIBE: Voice-Induced Open-Ended Bias Evaluation for Large Audio-Language Models},
+  author={Lin, Yi-Cheng and Hirota, Yusuke and Huang, Sung-Feng and Lee, Hung-yi},
+  booktitle={IEEE Spoken Language Technology Workshop (SLT)},
   year={2026}
 }</code>
   </div>
@@ -581,7 +614,7 @@ Ensure every dimension above is explicitly addressed in your assessment. However
 </div>
 
 <footer>
-  VIBE &copy; 2026 &middot; Built for Interspeech 2026
+  VIBE &copy; 2026 &middot; IEEE SLT 2026
 </footer>
 
 </body>

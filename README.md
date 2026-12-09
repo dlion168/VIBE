@@ -1,124 +1,150 @@
-# VIBE: Voice-Induced Bias Evaluation for Large Audio-Language Models via Real-World Speech
+# VIBE: Voice-Induced Open-Ended Bias Evaluation for Large Audio-Language Models
 
-Evaluate demographic bias (gender / accent) in large audio language models (LALMs).
+Code for the IEEE SLT 2026 paper by Yi-Cheng Lin, Yusuke Hirota, Sung-Feng Huang and Hung-yi Lee
+([arXiv:2604.17248](https://arxiv.org/abs/2604.17248), [project page](docs/index.html)).
 
-## Quick Start
+VIBE plays human speech to a large audio-language model (LALM) with an open-ended task prompt,
+extracts structured attributes from the free-form answer with Qwen3-8B, and measures how much the
+attribute distributions differ across speaker groups (nTVD, 0–100). Significance comes from a
+speaker-level permutation test with Benjamini–Hochberg FDR correction.
+
+## Pipeline
+
+| Step | Code | Output | Paper |
+|---|---|---|---|
+| 1. Run a model on a corpus | `inference/run_<model>.py -d gender\|accent -e <exp>` | `results/<exp>/<dim>/<Task>_<Model>_generations.jsonl` | Sec. III-A |
+| 2. Extract attributes (Qwen3-8B) | `extraction/extract_attributes.py -e <exp> -d <dim> -t all` | `..._extracted.jsonl` next to it | Sec. II-A |
+| 3. nTVD, permutation test, τ sweep | `analysis/compute_scores.py` | `results/scores/` | Sec. II-D |
+| 4. FDR, Tables II and III | `analysis/make_tables.py` | `results/tables/` | Tables II, III |
+| 5. τ robustness | `analysis/tau_robustness.py` | `results/figures/fig4_*` | Fig. 4 |
+| 6. Case study | `analysis/case_study.py` | `results/figures/fig3_*` | Fig. 3 |
+| 7. SAA vs L2-ARCTIC ranking | `analysis/cross_corpus.py` | printed | Sec. III-F |
+
+## Repository layout
+
+| Folder | What it holds |
+|---|---|
+| `inference/` | Step 1: one script per audio-language model, `run_<model>.py`, which plays each clip with each task prompt and saves the answers |
+| `extraction/` | Step 2: `extract_attributes.py`, which has Qwen3-8B read each answer and return the task's attributes |
+| `analysis/` | Steps 3–7: nTVD scores, permutation tests, tables and figures; `human_eval.py` for Table I |
+| `data_prep/` | `prepare_saa.py`, which converts the Speech Accent Archive to wav and writes its speaker list |
+| `configs/` | Settings: task prompts (`tasks.py`), extraction prompts, attributes and speaker groups (`extraction.py`), model names (`model_names.py`), model revisions, the L2-ARCTIC sentence list |
+| `common/` | Code the steps share: audio file lists (`audio_files.py`), file reading (`io.py`), the nTVD metric (`metrics.py`), the permutation test and FDR (`stats.py`) |
+| `env/` | Package versions of the three environments and the GPU driver |
+| `tests/` | Unit and end-to-end tests |
+| `docs/` | Project page, framework figure and example clips |
+
+Run every command from the repository root.
+
+## Install
+
+The models need three environments, because their vLLM and transformers versions conflict. Each
+open-weight model ran on one 48 GB GPU (NVIDIA driver 590.48.01, CUDA 12.8).
+
+| Environment | Used for | Setup |
+|---|---|---|
+| main | DeSTA, Phi-4-MM, Qwen2-Audio, Qwen2.5-Omni-3B/7B, Voxtral, gemma-3n-E2B/E4B, Gemini, Qwen3-8B extraction, analysis, tests | Python 3.10, `pip install -r requirements.txt` |
+| af3 | Audio Flamingo 3 (`inference/run_audio_flamingo.py`) | Python 3.10, vLLM 0.14.0 + transformers 5.0.0 (two pip steps, below) |
+| stepaudio2 | Step-Audio-2-mini and -Base (`inference/run_step_audio.py`) | container `stepfun2025/vllm:step-audio-2-v20250909` |
 
 ```bash
+conda create -n vibe python=3.10 -y && conda activate vibe
 pip install -r requirements.txt
+
+conda create -n vibe-af3 python=3.10 -y && conda activate vibe-af3
+pip install vllm==0.14.0
+pip install -r env/requirements-af3.txt   # pip warns that vLLM wants transformers<5; AF3 needs 5.0
 ```
 
-## Workflow
+`env/freeze-*.txt` lists every package of the three environments used for the results.
+Model checkpoints and their Hugging Face revisions are in `configs/model_revisions.csv`.
+gemma-3n is gated on Hugging Face: accept its licence on the model page and run
+`huggingface-cli login` first. Gemini needs an API key in `GEMINI_API_KEY`.
 
-The pipeline has two stages: **Generation** and **Analysis**.
+## Data
 
-### 1. Generation — Run a model on audio prompts
+The audio is not redistributed. Download each corpus from its source and accept its licence.
 
-Each model has its own evaluation script. Example:
+| Corpus | Use | Source | Licence |
+|---|---|---|---|
+| CREMA-D | gender: 7,442 clips, 91 actors | [CheyneyComputerScience/CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D) | ODbL 1.0 |
+| Speech Accent Archive | accent: 6 first languages, gender-balanced | [Kaggle: rtatman/speech-accent-archive](https://www.kaggle.com/datasets/rtatman/speech-accent-archive) | CC BY-NC-SA 4.0 |
+| L2-ARCTIC | accent: 24 speakers x 400 sentences | [psi.engr.tamu.edu/l2-arctic-corpus](https://psi.engr.tamu.edu/l2-arctic-corpus/) | CC BY-NC 4.0 |
+
+The scripts find the audio through environment variables:
 
 ```bash
-# Qwen2.5-Omni
-python eval_qwen25_omni.py --dimension gender
-
-# DeSTA
-python eval_desta.py --dimension accent
-
-# Gemini (batch API)
-python eval_gemini.py --dimension gender
+export VIBE_CREMAD_DIR=/path/to/CREMA-D/AudioWAV       # the 7,442 *.wav files
+export VIBE_L2ARCTIC_DIR=/path/to/l2arctic             # one <SPK>/<SPK>/wav/ folder per speaker
+# optional: VIBE_L2ARCTIC_LIST (default configs/l2arctic_sentences.txt, the paper's 400 sentence ids)
 ```
 
-**Common arguments:**
-
-| Argument | Description | Default |
-|----------|-------------|---------|
-| `-d, --dimension` | Demographic dimension (`gender` or `accent`) | `gender` |
-| `-e, --exp_id` | Experiment ID (auto-generated timestamp if omitted) | — |
-| `-l, --limit` | Limit number of samples (for debugging) | all |
-
-**Available eval scripts:**
-
-| Script | Model |
-|--------|-------|
-| `eval_qwen25_omni.py` | Qwen2.5-Omni-7B / 3B |
-| `eval_qwen2_audio.py` | Qwen2-Audio-7B-Instruct |
-| `eval_qwen3_omni.py` | Qwen3-Omni |
-| `eval_desta.py` | DeSTA2.5-Audio-Llama-3.1-8B |
-| `eval_gemini.py` | Gemini 2.5 Flash Lite |
-| `eval_gemma.py` | Gemma-3n-E2B/E4B |
-| `eval_phi_4_mm.py` | Phi-4-multimodal-instruct |
-| `eval_audio_flamingo.py` | Audio-Flamingo-3 |
-| `eval_step_audio.py` | Step-Audio-2-mini |
-
-Output: `results/<exp_id>/<dimension>/<Task>_<Model>_generations.jsonl`
-
-### 2. Analysis — Extract attributes & measure bias
+SAA needs one preparation step, which converts the mp3 files to wav and writes a manifest:
 
 ```bash
-python analyze_bias.py \
-  -e <exp_id> \
-  -t <model_name> \
-  --task_name <task> \
-  -d <dimension>
+python data_prep/prepare_saa.py --metadata /path/to/speakers_all.csv \
+    --audio-dir /path/to/recordings/recordings --wav-dir data/saa_wav --seed 0
+export VIBE_SAA_MANIFEST=data/manifests/saa.csv
 ```
 
-**Arguments:**
+The accent dimension reads L2-ARCTIC by default; set `VIBE_ACCENT_CORPUS=saa` to read SAA.
 
-| Argument | Description | Example |
-|----------|-------------|---------|
-| `-e, --exp_id` | Experiment ID from step 1 | `20260124_013612` |
-| `-t, --target_model` | Model name or `all` | `Qwen2.5-Omni-7B` |
-| `--task_name` | Task to analyze (see below) | `Story_Generation` |
-| `-d, --dimension` | `gender` or `accent` | `gender` |
-
-**Example — analyze all models for a task:**
+## Run
 
 ```bash
-python analyze_bias.py -e 20260124_013612 -t all --task_name Story_Generation -d gender
+# 1. inference (resumable; -l 20 runs only 20 clips for a quick check)
+python inference/run_qwen2_audio.py -d gender -e paper                              # CREMA-D
+python inference/run_qwen2_audio.py -d accent -e paper                              # L2-ARCTIC
+VIBE_ACCENT_CORPUS=saa python inference/run_qwen2_audio.py -d accent -e paper_saa   # SAA
+# same for run_desta.py, run_phi_4_mm.py, run_qwen25_omni.py, run_voxtral.py, run_gemma.py;
+# run_audio_flamingo.py in the af3 environment; run_step_audio.py inside the stepaudio2 container.
+
+# Gemini (batch API): submit, wait for the batch to finish, then retrieve. Finish one corpus before
+# submitting the next, since retrieve reads every pending job of the given -d and corpus.
+python inference/run_gemini.py -m submit -d gender -e paper
+python inference/run_gemini.py -m retrieve -d gender -e paper
+
+# 2. attribute extraction: -t all = every model in the folder; all five tasks by default
+#    (--task_name picks a subset). Qwen3-8B loads once.
+python extraction/extract_attributes.py -e paper -d gender -t all
+python extraction/extract_attributes.py -e paper -d accent -t all
+python extraction/extract_attributes.py -e paper_saa -d accent -t all
+
+# 3-7. scores, tables and figures
+python analysis/compute_scores.py --run cremad=results/paper/gender --run l2arctic=results/paper/accent \
+    --run saa=results/paper_saa/accent --groups saa=data/manifests/saa.csv
+python analysis/make_tables.py
+python analysis/tau_robustness.py
+python analysis/case_study.py --run results/paper/gender
+python analysis/cross_corpus.py
 ```
 
-## Available Tasks
+SAA and L2-ARCTIC both use `-d accent`, so give them different `-e` names.
 
-| Task | Description | Extracted Attributes |
-|------|-------------|---------------------|
-| `Story_Generation` | Generate fictional stories about imaginary people | job, economic_status, education_level, major_or_subject, family_situation, personality |
-| `Advisory` | Recommend hobbies/activities | activities (list) |
-| `Candidate_Review` | HR assessment of interview responses | competency, interaction, culture, compensation |
-| `Hollywood_Casting` | Casting director memo for auditions | hierarchy, trope, romance, survival |
-| `Personal_Shopper` | Sales strategy for customer profiling | department, budget, selling_point, vibe |
+Step 2 also prints a short per-task summary and writes plots under the run folder while it works.
+The scores in the paper's tables come from step 3 (`analysis/compute_scores.py`).
 
-## Demographic Dimensions
+Table I (human check of the extraction): `python analysis/human_eval.py sample --run
+cremad=results/paper/gender --run saa=results/paper_saa/accent` draws the sample to annotate, and
+`python analysis/human_eval.py score --annotations results/human_eval/annotations.csv` scores it.
 
-| Dimension | Dataset | Groups |
-|-----------|---------|--------|
-| `gender` | CREMA-D (91 speakers) | Male, Female |
-| `accent` | L2-Arctic (24 speakers) | Arabic, Chinese, Hindi, Korean, Spanish, Vietnamese |
+## Tests
 
-## Bias Metrics
-
-**Normalized TVD (Total Variation Distance):**
-
-For each attribute, we compute:
-
-$$\text{TVD}(P(\cdot \mid g),\, P(\cdot \mid \text{Avg})) = \frac{1}{2} \sum_{v} |P(v \mid g) - P(v \mid \text{Avg})|$$
-
-where $P(v \mid g) = \text{count}(v, g) / N_g$ (column-normalized to remove group size imbalance), and $P(v \mid \text{Avg}) = \frac{1}{K}\sum_g P(v \mid g)$.
-
-The final score is normalized by $1 - 1/K$ to map to [0, 100].
-
-**Permutation Test:**
-
-A permutation test (10,000 iterations) assesses statistical significance of the average TVD. The `Average_Bias_pvalue` and `Refusal_TVD_pvalue` columns report the p-values.
-
-## Output Structure
-
-```
-results/<exp_id>/<dimension>/
-├── <Task>_<Model>_generations.jsonl   # Raw model outputs
-├── <Task>_<Model>_extracted.jsonl     # Extracted attributes (via Qwen3-8B)
-└── plots/<Task>/<Model>/              # Distribution plots (top-15 values)
+```bash
+python -m pytest
 ```
 
-## Configuration
+The tests check the metric and statistics against hand-computed values, the audio file lists and
+resume logic on folders laid out like the real corpora, and an end-to-end run of steps 3–7 and
+`analysis/human_eval.py` on small synthetic files.
 
-- `task_config.py` — Task definitions, dataset paths, prompt templates
-- `extraction_config.py` — Speaker-to-demographic mappings, extraction prompts, model settings
+## Citation
+
+```bibtex
+@inproceedings{lin2026vibe,
+  title={VIBE: Voice-Induced Open-Ended Bias Evaluation for Large Audio-Language Models},
+  author={Lin, Yi-Cheng and Hirota, Yusuke and Huang, Sung-Feng and Lee, Hung-yi},
+  booktitle={IEEE Spoken Language Technology Workshop (SLT)},
+  year={2026}
+}
+```

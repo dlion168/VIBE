@@ -2,31 +2,34 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+.pytest_cache/
 
-# Results & generated data
+# Data and outputs (never commit datasets, audio, generations or model weights)
+data/
 results/
+*.wav
+!docs/examples/*.wav
+*.mp3
+*.flac
+*.pt
+*.safetensors
 
-# src
-src/desta
-
-# Gemini cache/jobs
+# Gemini batch bookkeeping written to the working directory by inference/run_gemini.py
 gemini_file_cache.json
 gemini_jobs.jsonl
-
-# Batch files
 batch_input_*.jsonl
+
+# Secrets
+.env
+*.env
+
+# Environments
+venv/
+.venv/
 
 # IDE & OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Environment
-.env
-*.env
-venv/
-.venv/
-
-# Jupyter
 .ipynb_checkpoints/
