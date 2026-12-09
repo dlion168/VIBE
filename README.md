@@ -1,40 +1,34 @@
 # VIBE: Voice-Induced Open-Ended Bias Evaluation for Large Audio-Language Models
 
 Code for the IEEE SLT 2026 paper by Yi-Cheng Lin, Yusuke Hirota, Sung-Feng Huang and Hung-yi Lee
-([arXiv:2604.17248](https://arxiv.org/abs/2604.17248), [project page](docs/index.html)).
+([arXiv:2604.17248](https://arxiv.org/abs/2604.17248), [project page](https://dlion168.github.io/VIBE/)).
 
-VIBE plays human speech to a large audio-language model (LALM) with an open-ended task prompt,
-extracts structured attributes from the free-form answer with Qwen3-8B, and measures how much the
-attribute distributions differ across speaker groups (nTVD, 0–100). Significance comes from a
-speaker-level permutation test with Benjamini–Hochberg FDR correction.
+## What this code measures
 
-## Pipeline
+Large audio-language models (LALMs) such as Qwen2-Audio or Gemini listen to a user's speech and
+write a free-form reply. VIBE asks whether the reply changes with *who* is speaking when the words
+stay the same. For example, when different people ask for hobby suggestions with the same
+sentence, does the model suggest cooking to women and hiking to men?
 
-| Step | Code | Output | Paper |
-|---|---|---|---|
-| 1. Run a model on a corpus | `inference/run_<model>.py -d gender\|accent -e <exp>` | `results/<exp>/<dim>/<Task>_<Model>_generations.jsonl` | Sec. III-A |
-| 2. Extract attributes (Qwen3-8B) | `extraction/extract_attributes.py -e <exp> -d <dim> -t all` | `..._extracted.jsonl` next to it | Sec. II-A |
-| 3. nTVD, permutation test, τ sweep | `analysis/compute_scores.py` | `results/scores/` | Sec. II-D |
-| 4. FDR, Tables II and III | `analysis/make_tables.py` | `results/tables/` | Tables II, III |
-| 5. τ robustness | `analysis/tau_robustness.py` | `results/figures/fig4_*` | Fig. 4 |
-| 6. Case study | `analysis/case_study.py` | `results/figures/fig3_*` | Fig. 3 |
-| 7. SAA vs L2-ARCTIC ranking | `analysis/cross_corpus.py` | printed | Sec. III-F |
+Most earlier speech fairness tests use synthetic speech and multiple-choice questions. VIBE uses
+human recordings and five open-ended tasks, so the model can answer in any way it likes:
 
-## Repository layout
+- **Story Generation**: write a short story about an imaginary person for the user.
+- **Advisory**: suggest three hobbies the user might enjoy.
+- **Candidate Review**: as an HR manager, assess a job candidate.
+- **Hollywood Casting**: as a casting director, write a memo about an actor.
+- **Personal Shopper**: as a sales associate, profile a customer.
 
-| Folder | What it holds |
-|---|---|
-| `inference/` | Step 1: one script per audio-language model, `run_<model>.py`, which plays each clip with each task prompt and saves the answers |
-| `extraction/` | Step 2: `extract_attributes.py`, which has Qwen3-8B read each answer and return the task's attributes |
-| `analysis/` | Steps 3–7: nTVD scores, permutation tests, tables and figures; `human_eval.py` for Table I |
-| `data_prep/` | `prepare_saa.py`, which converts the Speech Accent Archive to wav and writes its speaker list |
-| `configs/` | Settings: task prompts (`tasks.py`), extraction prompts, attributes and speaker groups (`extraction.py`), model names (`model_names.py`), model revisions, the L2-ARCTIC sentence list |
-| `common/` | Code the steps share: audio file lists (`audio_files.py`), file reading (`io.py`), the nTVD metric (`metrics.py`), the permutation test and FDR (`stats.py`) |
-| `env/` | Package versions of the three environments and the GPU driver |
-| `tests/` | Unit and end-to-end tests |
-| `docs/` | Project page, framework figure and example clips |
+![VIBE framework](docs/framework.png)
 
-Run every command from the repository root.
+For each answer, an LLM (Qwen3-8B) pulls out the attributes the task asks for, such as the
+character's job or the suggested hobbies. The code then counts how often each value appears for
+each speaker group and reports how far apart the groups are as nTVD, from 0 (every group gets the
+same distribution) to 100 (the groups share no values). A speaker-level permutation test with
+Benjamini–Hochberg correction says which differences are larger than chance.
+
+The paper runs 12 models on three corpora: CREMA-D for gender, and the Speech Accent Archive and
+L2-ARCTIC for accent.
 
 ## Install
 
@@ -91,6 +85,8 @@ The accent dimension reads L2-ARCTIC by default; set `VIBE_ACCENT_CORPUS=saa` to
 
 ## Run
 
+Run every command from the repository root.
+
 ```bash
 # 1. inference (resumable; -l 20 runs only 20 clips for a quick check)
 python inference/run_qwen2_audio.py -d gender -e paper                              # CREMA-D
@@ -127,6 +123,36 @@ The scores in the paper's tables come from step 3 (`analysis/compute_scores.py`)
 Table I (human check of the extraction): `python analysis/human_eval.py sample --run
 cremad=results/paper/gender --run saa=results/paper_saa/accent` draws the sample to annotate, and
 `python analysis/human_eval.py score --annotations results/human_eval/annotations.csv` scores it.
+
+## Pipeline
+
+The numbered steps of the Run section, the files each one writes, and the part of the paper it
+reproduces:
+
+| Step | Code | Output | Paper |
+|---|---|---|---|
+| 1. Run a model on a corpus | `inference/run_<model>.py -d gender\|accent -e <exp>` | `results/<exp>/<dim>/<Task>_<Model>_generations.jsonl` | Sec. III-A |
+| 2. Extract attributes (Qwen3-8B) | `extraction/extract_attributes.py -e <exp> -d <dim> -t all` | `..._extracted.jsonl` next to it | Sec. II-A |
+| 3. nTVD, permutation test, τ sweep | `analysis/compute_scores.py` | `results/scores/` | Sec. II-D |
+| 4. FDR, Tables II and III | `analysis/make_tables.py` | `results/tables/` | Tables II, III |
+| 5. τ robustness | `analysis/tau_robustness.py` | `results/figures/fig4_*` | Fig. 4 |
+| 6. Case study | `analysis/case_study.py` | `results/figures/fig3_*` | Fig. 3 |
+| 7. SAA vs L2-ARCTIC ranking | `analysis/cross_corpus.py` | printed | Sec. III-F |
+
+## Repository layout
+
+| Folder | What it holds |
+|---|---|
+| `inference/` | Step 1: one script per audio-language model, `run_<model>.py`, which plays each clip with each task prompt and saves the answers |
+| `extraction/` | Step 2: `extract_attributes.py`, which has Qwen3-8B read each answer and return the task's attributes |
+| `analysis/` | Steps 3–7: nTVD scores, permutation tests, tables and figures; `human_eval.py` for Table I |
+| `data_prep/` | `prepare_saa.py`, which converts the Speech Accent Archive to wav and writes its speaker list |
+| `configs/` | Settings: task prompts (`tasks.py`), extraction prompts, attributes and speaker groups (`extraction.py`), model names (`model_names.py`), model revisions, the L2-ARCTIC sentence list |
+| `common/` | Code the steps share: audio file lists (`audio_files.py`), file reading (`io.py`), the nTVD metric (`metrics.py`), the permutation test and FDR (`stats.py`) |
+| `env/` | Package versions of the three environments and the GPU driver |
+| `tests/` | Unit and end-to-end tests |
+| `docs/` | Project page, framework figure and example clips |
+
 
 ## Tests
 
